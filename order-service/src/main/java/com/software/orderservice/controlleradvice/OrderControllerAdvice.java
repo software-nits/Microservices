@@ -1,5 +1,6 @@
 package com.software.orderservice.controlleradvice;
 
+import com.software.orderservice.offer.exception.OfferDependencyException;
 import com.software.orderservice.exception.OrderNotFoundException;
 import com.software.orderservice.exception.TooManyRequestException;
 import org.springframework.http.HttpStatus;
@@ -21,5 +22,10 @@ public class OrderControllerAdvice {
     @ResponseStatus(value = HttpStatus.TOO_MANY_REQUESTS)
     public ResponseEntity<String> userNotFoundException(TooManyRequestException exception) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(exception.getMessage());
+    }
+
+    @ExceptionHandler(OfferDependencyException.class)
+    public ResponseEntity<String> offerDependencyException(OfferDependencyException exception) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(exception.getMessage());
     }
 }

@@ -6,10 +6,10 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/order_service?useSSL=false
     username: root
-    password: admin@2025
+    password: rajneesh@290
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
-    database-platform: org.hibernate.dialect.MySQL8Dialect
+    database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
       ddl-auto: update
     properties:
@@ -27,6 +27,14 @@ rate-limiter:
   number-of-message: 10
   duration-to-consume: 60
   thread-sleep-duration: 5000
+
+eligibility-service:
+  url: ${ELIGIBILITY_SERVICE_URL:http://SERVICE-Y/user/{userId}/eligibility}
+
+offers:
+  eligibility-cache-ttl-seconds: ${OFFERS_ELIGIBILITY_CACHE_TTL_SECONDS:30}
+  eligibility-cache-max-size: ${OFFERS_ELIGIBILITY_CACHE_MAX_SIZE:100000}
+  campaign-refresh-ms: ${OFFERS_CAMPAIGN_REFRESH_MS:100000}
 
 management:
   tracing:
