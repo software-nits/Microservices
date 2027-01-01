@@ -5,12 +5,13 @@ import com.software.orderservice.dto.*;
 import com.software.orderservice.exception.OrderNotFoundException;
 import com.software.orderservice.orderclien.ProductFeignClient;
 import com.software.orderservice.repository.OrderRepository;
+import com.software.orderservice.retry.constants.RetryStrategyType;
+import com.software.orderservice.retry.execuror.RetryExecutor;
 import com.software.orderservice.utils.OdderMapper;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
-import org.springframework.core.env.Environment;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Recover;
 import org.springframework.retry.annotation.Retryable;
@@ -28,11 +29,13 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final RestTemplate restTemplate;
     private final ProductFeignClient productFeignClient;
+    private final RetryExecutor retryExecutor;
 
-    public OrderService(OrderRepository orderRepository, Environment environment, RestTemplate restTemplate, ProductFeignClient productFeignClient) {
+    public OrderService(OrderRepository orderRepository, RestTemplate restTemplate, ProductFeignClient productFeignClient, RetryExecutor retryExecutor) {
         this.orderRepository = orderRepository;
         this.restTemplate = restTemplate;
         this.productFeignClient = productFeignClient;
+        this.retryExecutor = retryExecutor;
     }
 
     public OrderDetailsResponse save(OrderDetailsRequest order) {
@@ -50,6 +53,16 @@ public class OrderService {
         OrderDetails orderDetails = orderRepository.findById(id).orElseThrow(() -> new OrderNotFoundException("order not found with this id: " + id));
         ProductDetails productDetails = restTemplate.getForObject("http://product-service/api/product/by-name/"+orderDetails.getProductName(), ProductDetails.class);
         return getOrderResponse(productDetails, orderDetails);
+//        return getOrderDetailsById(id, RetryStrategyType.EXPONENTIAL_BACKOFF);
+    }
+
+    // Custom retry implementation
+    public OrderResponse getOrderDetailsById(Long id, RetryStrategyType retryStrategyType) {
+        return retryExecutor.executeRetry(() -> {
+            OrderDetails orderDetails = orderRepository.findById(id).orElseThrow(() -> new OrderNotFoundException("order not found with this id: " + id));
+            ProductDetails productDetails = restTemplate.getForObject("http://product-service/api/product/by-name/"+orderDetails.getProductName(), ProductDetails.class);
+            return getOrderResponse(productDetails, orderDetails);
+        }, retryStrategyType);
     }
 
     /*
