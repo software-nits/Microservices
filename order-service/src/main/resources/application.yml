@@ -25,8 +25,15 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
 
 retry:
-  initial-delay: 1000
+  enabled: true
   max-attempts: 3
+  initial-delay: 1000
+  max-delay: 10000
+  multiplier: 2
+  jitter: true
+  retryable-exceptions:
+    - java.io.IOException
+    - java.util.concurrent.TimeoutException
 
 eligibility-service:
   url: ${ELIGIBILITY_SERVICE_URL:http://SERVICE-Y/user/{userId}/eligibility}
